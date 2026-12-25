@@ -29,6 +29,16 @@ import {
 import ProductionStageHeader from './ProductionStageHeader'
 import WorkspaceOnboarding from './WorkspaceOnboarding'
 import ProductionActionCenter from './ProductionActionCenter'
+import {
+  PREMIUM_CARD_SIZES,
+  premiumImage,
+  premiumVariant,
+} from '@/lib/media/responsive-images'
+
+const SAMPLE_SHOT_IMAGE = premiumImage("umbrella-heir")
+const SAMPLE_CHARACTER_IMAGE = premiumImage("estate-rain")
+const SAMPLE_SCENE_IMAGE = premiumImage("green-corridor")
+const SAMPLE_HERO_VARIANT = premiumVariant("umbrella-heir", 640)
 
 /**
  * 项目总览只负责汇总真实状态和提供下一步入口。
@@ -210,7 +220,9 @@ export default function WorkspaceHome({
     activeShotMedia?.image ?? activeCharacterAsset ?? activePlaceAsset ?? null
   const isSampleProject = projectTitle.trim().startsWith('示例 ·')
   const heroImageUrl = activeImageAsset?.downloadUrl
-    ?? (isSampleProject ? '/visuals/premium/umbrella-heir.webp' : null)
+    ?? (isSampleProject ? SAMPLE_HERO_VARIANT : null)
+  const heroImageSrcSet =
+    !activeImageAsset && isSampleProject ? SAMPLE_SHOT_IMAGE.srcSet : undefined
   const heroMediaKind = activeVideoAsset
     ? 'video'
     : activeShotMedia?.image
@@ -341,6 +353,8 @@ export default function WorkspaceHome({
               ) : heroImageUrl ? (
                 <img
                   src={heroImageUrl}
+                  srcSet={heroImageSrcSet}
+                  sizes="(max-width: 680px) 88vw, 720px"
                   alt={
                     heroMediaKind === 'shot'
                       ? `第 ${activeShot?.shot ?? 1} 镜已采用首帧`
@@ -352,6 +366,9 @@ export default function WorkspaceHome({
                   }
                   width={720}
                   height={1280}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                 />
               ) : (
                 <div className="wfx-shot-dossier-empty">
@@ -484,15 +501,42 @@ export default function WorkspaceHome({
             ) : isSampleProject ? (
               <div className="wfx-recent-dossier-grid is-sample">
                 <button type="button" onClick={() => onOpenStep('shots')}>
-                  <img src="/visuals/premium/umbrella-heir.webp" alt="示例镜头画面" loading="lazy" width={640} height={360} />
+                  <img
+                    src={SAMPLE_SHOT_IMAGE.src}
+                    srcSet={SAMPLE_SHOT_IMAGE.srcSet}
+                    sizes={PREMIUM_CARD_SIZES}
+                    alt="示例镜头画面"
+                    loading="lazy"
+                    decoding="async"
+                    width={640}
+                    height={360}
+                  />
                   <span><small>示例镜头</small><b>雨夜门外对峙</b></span>
                 </button>
                 <button type="button" onClick={() => onOpenStep('visuals')}>
-                  <img src="/visuals/premium/estate-rain.webp" alt="示例角色定妆" loading="lazy" width={640} height={360} />
+                  <img
+                    src={SAMPLE_CHARACTER_IMAGE.src}
+                    srcSet={SAMPLE_CHARACTER_IMAGE.srcSet}
+                    sizes={PREMIUM_CARD_SIZES}
+                    alt="示例角色定妆"
+                    loading="lazy"
+                    decoding="async"
+                    width={640}
+                    height={360}
+                  />
                   <span><small>示例定妆</small><b>陈默 · 苏婉</b></span>
                 </button>
                 <button type="button" onClick={() => onOpenStep('scenes')}>
-                  <img src="/visuals/premium/green-corridor.webp" alt="示例场景设定" loading="lazy" width={640} height={360} />
+                  <img
+                    src={SAMPLE_SCENE_IMAGE.src}
+                    srcSet={SAMPLE_SCENE_IMAGE.srcSet}
+                    sizes={PREMIUM_CARD_SIZES}
+                    alt="示例场景设定"
+                    loading="lazy"
+                    decoding="async"
+                    width={640}
+                    height={360}
+                  />
                   <span><small>示例场景</small><b>苏婉家旧楼门口</b></span>
                 </button>
               </div>

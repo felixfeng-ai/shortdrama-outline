@@ -8,6 +8,12 @@ import {
   type QuickCreationTarget,
 } from "@/lib/production/quick-trial"
 import { fetchQuickCreationQuotes } from "@/lib/production/quick-trial-client"
+import {
+  PREMIUM_OUTCOME_SIZES,
+  PREMIUM_SHOWCASE_SIZES,
+  premiumImage,
+  type PremiumImageName,
+} from "@/lib/media/responsive-images"
 import { MIN_IDEA_LENGTH } from "@/lib/types"
 import { ONBOARDING_STEPS } from "@/lib/workspace-onboarding"
 
@@ -67,7 +73,7 @@ const SHOWCASE = [
     detail: "人物定妆",
     meta: "Canon · 角色锚点",
     frame: "FRAME 01",
-    image: "/visuals/premium/estate-rain.webp",
+    image: "estate-rain" as PremiumImageName,
     tone: "cyan",
   },
   {
@@ -75,7 +81,7 @@ const SHOWCASE = [
     detail: "动态分镜",
     meta: "Shot 02 · 连续运镜",
     frame: "FRAME 02",
-    image: "/visuals/premium/umbrella-heir.webp",
+    image: "umbrella-heir" as PremiumImageName,
     tone: "gold",
   },
   {
@@ -83,7 +89,7 @@ const SHOWCASE = [
     detail: "镜头与成片",
     meta: "Take 03 · 情绪特写",
     frame: "FRAME 03",
-    image: "/visuals/premium/night-letter.webp",
+    image: "night-letter" as PremiumImageName,
     tone: "coral",
   },
 ] as const
@@ -130,12 +136,13 @@ export default function WorkspaceOnboarding({
             ["视觉定妆", "角色、场次和分镜自动准备"],
             ["动态分镜与视频", "5 张首帧后追加第一条镜头视频"],
           ]
-  const outcomeImage =
+  const outcomeImageName: PremiumImageName =
     target === "story"
-      ? "/visuals/premium/night-letter.webp"
+      ? "night-letter"
       : target === "keyframe"
-        ? "/visuals/premium/green-corridor.webp"
-        : "/visuals/premium/umbrella-heir.webp"
+        ? "green-corridor"
+        : "umbrella-heir"
+  const outcomeImage = premiumImage(outcomeImageName)
 
   useEffect(() => {
     let cancelled = false
@@ -221,17 +228,30 @@ export default function WorkspaceOnboarding({
           </div>
         </div>
         <div className="wfx-onboarding-showcase" aria-label="从故事到成片的真实工作区预览">
-          {SHOWCASE.map((item) => (
-            <figure key={item.label} className={`is-${item.tone}`}>
-              <img src={item.image} alt="" />
-              <span className="wfx-onboarding-frame-index">{item.frame}</span>
-              <figcaption>
-                <span>{item.detail}</span>
-                <b>{item.label}</b>
-                <small>{item.meta}</small>
-              </figcaption>
-            </figure>
-          ))}
+          {SHOWCASE.map((item, index) => {
+            const image = premiumImage(item.image)
+            return (
+              <figure key={item.label} className={`is-${item.tone}`}>
+                <img
+                  src={image.src}
+                  srcSet={image.srcSet}
+                  sizes={PREMIUM_SHOWCASE_SIZES}
+                  width={image.width}
+                  height={image.height}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : "low"}
+                  decoding="async"
+                  alt=""
+                />
+                <span className="wfx-onboarding-frame-index">{item.frame}</span>
+                <figcaption>
+                  <span>{item.detail}</span>
+                  <b>{item.label}</b>
+                  <small>{item.meta}</small>
+                </figcaption>
+              </figure>
+            )
+          })}
         </div>
       </header>
 
@@ -342,7 +362,17 @@ export default function WorkspaceOnboarding({
           <span>自动完成</span>
           <h2 id="onboarding-outcome-title">{quote.label}</h2>
           <figure className={`wfx-onboarding-outcome-media is-${target}`}>
-            <img src={outcomeImage} alt={quote.label} />
+            <img
+              src={outcomeImage.src}
+              srcSet={outcomeImage.srcSet}
+              sizes={PREMIUM_OUTCOME_SIZES}
+              width={outcomeImage.width}
+              height={outcomeImage.height}
+              loading="lazy"
+              fetchPriority="low"
+              decoding="async"
+              alt={quote.label}
+            />
             <span className="wfx-onboarding-outcome-shot">
               {target === "video" ? "SHOT 01 / TAKE 03" : target === "keyframe" ? "SCENE 04 / FRAME 12" : "STORY / EPISODE 01"}
             </span>

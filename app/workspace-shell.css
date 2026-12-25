@@ -6638,8 +6638,7 @@
   z-index: -2;
   inset: -15% -5% -20% 35%;
   background:
-    linear-gradient(90deg, var(--factory-ground) 0%, rgba(13, 15, 16, .68) 26%, rgba(13, 15, 16, .12) 78%),
-    url("/visuals/premium/green-corridor.webp") 58% 52% / cover no-repeat;
+    linear-gradient(90deg, var(--factory-ground) 0%, rgba(13, 15, 16, .68) 26%, rgba(13, 15, 16, .12) 78%);
   content: "";
   filter: saturate(.8) contrast(1.05) brightness(.76);
   opacity: .68;
@@ -7008,7 +7007,7 @@
   background:
     linear-gradient(90deg, var(--wfx-surface), transparent 50%),
     linear-gradient(180deg, transparent, rgba(8, 9, 10, .78)),
-    url("/visuals/premium/umbrella-heir.webp") 54% 23% / cover no-repeat;
+    url("/visuals/premium/umbrella-heir-640.webp") 54% 23% / cover no-repeat;
   content: "";
   filter: saturate(.8) contrast(1.04) brightness(.72);
   opacity: .34;
@@ -8130,7 +8129,7 @@
 .wfx-onboarding-head::before {
   background:
     linear-gradient(90deg, var(--factory-ground) 0%, rgba(13, 15, 16, .84) 34%, rgba(13, 15, 16, .18) 78%),
-    url("/visuals/premium/night-letter.webp") 72% 34% / cover no-repeat;
+    url("/visuals/premium/night-letter-640.webp") 72% 34% / cover no-repeat;
   opacity: .58;
   filter: saturate(.76) contrast(1.04) brightness(.66);
 }
@@ -8337,7 +8336,7 @@
 .wfx-onboarding-head::before {
   background:
     linear-gradient(90deg, #171410 0%, rgba(23, 20, 16, .84) 34%, rgba(23, 20, 16, .14) 78%),
-    url("/visuals/premium/night-letter.webp") 72% 34% / cover no-repeat;
+    url("/visuals/premium/night-letter-640.webp") 72% 34% / cover no-repeat;
   opacity: .64;
   filter: saturate(.68) contrast(1.03) brightness(.64);
 }

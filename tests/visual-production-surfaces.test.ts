@@ -10,8 +10,10 @@ const skillCss = fs.readFileSync("app/skills/skills.css", "utf8")
 
 test("VISUAL1 首次创作页用真实封面和分类图标建立视觉层级", () => {
   assert.match(onboarding, /wfx-onboarding-showcase/)
-  assert.match(onboarding, /\/visuals\/premium\/estate-rain\.webp/)
-  assert.match(onboarding, /\/visuals\/premium\/umbrella-heir\.webp/)
+  assert.match(onboarding, /premiumImage\(item\.image\)/)
+  assert.match(onboarding, /estate-rain/)
+  assert.match(onboarding, /umbrella-heir/)
+  assert.match(onboarding, /srcSet=\{image\.srcSet\}/)
   assert.match(onboarding, /wfx-onboarding-eyebrow/)
   assert.match(onboarding, /data-target=\{key\}/)
   assert.match(workspaceCss, /--wfx-gold:/)

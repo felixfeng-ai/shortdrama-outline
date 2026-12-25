@@ -2440,7 +2440,7 @@
   background:
     linear-gradient(90deg, var(--bg) 0%, rgba(19, 23, 26, .76) 34%, rgba(19, 23, 26, .2) 74%, var(--bg) 100%),
     linear-gradient(180deg, rgba(19, 23, 26, .08), var(--bg) 93%),
-    url("/visuals/premium/night-letter.webp") 72% 24% / cover no-repeat;
+    url("/visuals/premium/night-letter-640.webp") 72% 24% / cover no-repeat;
   content: "";
   opacity: .16;
   pointer-events: none;
