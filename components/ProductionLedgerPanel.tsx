@@ -6,6 +6,7 @@ import {
   productionLedgerCsv,
   type ProductionLedger,
 } from '@/lib/production-ledger'
+import type { EpisodeQuote } from '@/lib/pricing/quote'
 import SmoothCollapse from './SmoothCollapse'
 
 interface Props {
@@ -28,6 +29,10 @@ function statusLabel(status: ProductionLedger['rows'][number]['status']): string
   return '待出图'
 }
 
+function yuan(micros: number): string {
+  return `¥${(Math.max(0, micros) / 1_000_000).toFixed(2)}`
+}
+
 export default function ProductionLedgerPanel({ open, ledger, projectId }: Props) {
   const [copied, setCopied] = useState(false)
   const [delivery, setDelivery] = useState<null | {
@@ -41,6 +46,7 @@ export default function ProductionLedgerPanel({ open, ledger, projectId }: Props
     totalCostUnits: number
     costPerThousandViews: number
   }>(null)
+  const [quote, setQuote] = useState<EpisodeQuote | null>(null)
   const rows = ledger.rows.slice().sort((left, right) =>
     priority(right) - priority(left)
     || left.episode - right.episode
@@ -61,6 +67,19 @@ export default function ProductionLedgerPanel({ open, ledger, projectId }: Props
       .then((response) => response.json())
       .then((payload) => {
         if (!cancelled && payload?.success) setDelivery(payload.data.summary)
+      })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [open, projectId])
+
+  useEffect(() => {
+    if (!open || !projectId) return
+    let cancelled = false
+    // 报价是只读辅助信息；读取失败时保持台账原样，不阻断生产操作。
+    fetch(`/api/projects/${encodeURIComponent(projectId)}/quote`, { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((payload) => {
+        if (!cancelled && payload?.success) setQuote(payload.data.quote as EpisodeQuote)
       })
       .catch(() => undefined)
     return () => { cancelled = true }
@@ -90,6 +109,66 @@ export default function ProductionLedgerPanel({ open, ledger, projectId }: Props
           <span>完播率 {Math.round((delivery?.completionRate ?? 0) * 100)}%</span>
           <span>千播成本 {(delivery?.costPerThousandViews ?? 0).toFixed(2)} 额度</span>
         </div>
+
+        <section className="production-quote border-t border-surface-line pt-3" aria-label="生产报价">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0">
+              <p className="text-[9.5px] font-medium uppercase text-ink-400">
+                PRODUCTION QUOTE
+              </p>
+              <h3 className="mt-0.5 text-[13px] font-medium text-ink-800">
+                全项目预计报价
+                {quote?.shotCount ? ` · ${quote.shotCount} 镜` : ''}
+              </h3>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-ink-400">
+                按当前分镜、视频能力与已启用配音计算；实际支出以任务账本为准。
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+              <span className="text-[10px] text-ink-400">
+                预计
+                <b className="ml-1.5 font-mono text-[18px] font-semibold tabular-nums text-ink-900">
+                  {quote ? yuan(quote.estimatedCostMicros) : '—'}
+                </b>
+              </span>
+              <span className="text-[10px] tabular-nums text-ink-500">
+                预算上限 {quote ? yuan(quote.budgetUpperBoundMicros) : '—'}
+              </span>
+              <span className="text-[10px] tabular-nums text-ink-500">
+                预计 {quote ? `${quote.estimatedUnits} 额度` : '—'}
+              </span>
+            </div>
+          </div>
+
+          {quote && quote.lines.length > 0 && (
+            <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-chip border border-surface-line bg-surface-line sm:grid-cols-4">
+              {quote.lines.map((line) => (
+                <div key={line.id} className="min-w-0 bg-surface-soft px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[10px] text-ink-500">{line.label}</span>
+                    <b className={`shrink-0 font-mono text-[11px] font-medium tabular-nums ${
+                      line.available ? 'text-ink-800' : 'text-ink-400'
+                    }`}>
+                      {line.available ? yuan(line.costMicros) : '未启用'}
+                    </b>
+                  </div>
+                  <p className="mt-1 truncate text-[9.5px] leading-relaxed text-ink-400">
+                    {line.detail}
+                  </p>
+                  <p className="mt-0.5 text-[9px] tabular-nums text-ink-400">
+                    {line.available ? `${line.units} 额度` : '不计入总价'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {quote && quote.warnings.length > 0 && (
+            <p className="mt-2 text-[10px] leading-relaxed text-accent-700">
+              {quote.warnings.join('；')}
+            </p>
+          )}
+        </section>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10.5px] text-ink-400">
