@@ -11,6 +11,7 @@ import {
   updateGenerationProviderTask,
 } from "../generation/repo.ts"
 import type { GenerationTask } from "../generation/types.ts"
+import { prepareVideoFirstFrame } from "./first-frame.ts"
 import { estimateVideoCostMicros } from "./model.ts"
 import { submitMiniMaxVideo } from "./service.ts"
 
@@ -119,7 +120,10 @@ export async function createAndSubmitVideoTask(
       input.sourceAssetId,
       { requireSelected: input.requireSelectedFrame !== false },
     )
-    firstFrame = { bytes: readGeneratedImage(frame.storageKey), mime: frame.mime }
+    firstFrame = prepareVideoFirstFrame({
+      bytes: readGeneratedImage(frame.storageKey),
+      mime: frame.mime,
+    })
   }
 
   const task = createGenerationTask(db, {
