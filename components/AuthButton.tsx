@@ -27,7 +27,7 @@ export default function AuthButton({ variant = 'default' }: Props) {
   const initial = user ? accountLabel.trim().slice(0, 1).toUpperCase() : '登'
   const isWorkspaceUser = variant === "workspace-user"
   const workspaceLabel = user ? accountLabel : "登录 VeyaTV"
-  const workspaceNote = user ? "已登录 · 跨设备同步" : "同步项目与每日额度"
+  const workspaceNote = user ? "已登录 · 跨设备同步" : "项目与额度同步"
 
   return (
     <a
