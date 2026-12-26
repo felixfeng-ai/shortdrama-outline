@@ -2,7 +2,8 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 
 import { recoverAutoMutedDialogue } from "../lib/video/smart-film.ts"
-import type { TimelineClip, TimelineDialogueLine, TimelinePayload } from "../lib/timeline/types.ts"
+import type { TimelineDialogueLine } from "../lib/video/render-types.ts"
+import type { TimelineClip, TimelinePayload } from "../lib/timeline/types.ts"
 
 function clip(overrides: Partial<TimelineClip>): TimelineClip {
   return {

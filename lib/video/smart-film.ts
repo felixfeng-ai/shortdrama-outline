@@ -25,9 +25,9 @@ import {
 import type { TimelineClip, TimelinePayload } from "../timeline/types.ts"
 import {
   inspectTimelineDialogue,
-  type TimelineDialogueLine,
   type TimelineShotInput,
 } from "./render-plan.ts"
+import type { TimelineDialogueLine } from "./render-types.ts"
 
 function shotId(shot: TimelineShotInput): string {
   return typeof shot.entityId === "string"
