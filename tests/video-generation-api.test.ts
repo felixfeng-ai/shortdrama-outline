@@ -151,6 +151,7 @@ test("P0-V2 提交视频任务后立即返回，轮询成功再落盘候选", as
           duration: 5,
           resolution: "768P",
           ratio: "9:16",
+          usage: { output_seconds: 5 },
         },
       })
     }
@@ -209,6 +210,9 @@ test("P0-V2 提交视频任务后立即返回，轮询成功再落盘候选", as
     assert.equal(polledPayload.data.assets[0].mime, "video/mp4")
     assert.equal(polledPayload.data.assets[0].durationMs, 5000)
     assert.equal(polledPayload.data.assets[0].sourceAssetIds[0], image.id)
+    assert.equal(polledPayload.data.assets[0].generationMeta.billing.source, "provider_usage")
+    assert.equal(polledPayload.data.assets[0].generationMeta.billing.actualCostMicros, 1_300_000)
+    assert.equal(polledPayload.data.tasks[0].actualCostMicros, 1_300_000)
     assert.equal(polledPayload.data.batches.length, 1)
     assert.equal(polledPayload.data.batches[0].status, "completed")
     assert.equal(polledPayload.data.batches[0].reservedCostMicros, 0)

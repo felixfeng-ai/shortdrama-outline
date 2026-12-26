@@ -398,14 +398,20 @@ export function getGenerationTask(db: DatabaseSync, id: string): GenerationTask 
   return row ? toTask(row) : null
 }
 
-export function markGenerationTaskRunning(db: DatabaseSync, id: string): GenerationTask {
+export function markGenerationTaskRunning(
+  db: DatabaseSync,
+  id: string,
+  options: { settleQuota?: boolean } = {},
+): GenerationTask {
   const now = Date.now()
   db.prepare(
     "UPDATE generation_tasks SET status = 'running', started_at = ?, error = NULL WHERE id = ? AND status = 'queued'",
   ).run(now, id)
   const task = getGenerationTask(db, id)
   if (!task) throw new Error("生成任务不存在")
-  if (task.quotaReservationId && (task.quotaUnits ?? 0) > 0) {
+  // 异步视频提交成功不等于成片成功：保留预扣，等对账成功再结算，失败/取消全额释放。
+  // 同步任务保持默认立即结算，避免改变既有图片与文本任务的额度语义。
+  if (options.settleQuota !== false && task.quotaReservationId && (task.quotaUnits ?? 0) > 0) {
     settleQuota(db, task.quotaReservationId, task.quotaUnits)
   }
   return task
@@ -548,21 +554,31 @@ export function completeGenerationTask(
   db: DatabaseSync,
   id: string,
   assetId: string,
+  options: { actualCostMicros?: number } = {},
 ): GenerationTask {
+  const suppliedActualCost = Number.isFinite(options.actualCostMicros)
+    ? Math.max(0, Math.floor(options.actualCostMicros!))
+    : 0
   db.exec("BEGIN IMMEDIATE")
   try {
+    const before = getGenerationTask(db, id)
+    const fallbackCost = Number(before?.actualCostMicros ?? 0) > 0
+      ? Number(before?.actualCostMicros)
+      : Number(before?.estimatedCostMicros ?? 0)
     db.prepare(
       `UPDATE generation_tasks
        SET status = 'succeeded',
            asset_id = ?,
            error = NULL,
-           actual_cost_micros = CASE
-             WHEN actual_cost_micros > 0 THEN actual_cost_micros
-             ELSE estimated_cost_micros
-           END,
+           actual_cost_micros = ?,
            finished_at = ?
        WHERE id = ?`,
-    ).run(assetId, Date.now(), id)
+    ).run(
+      assetId,
+      suppliedActualCost > 0 ? suppliedActualCost : fallbackCost,
+      Date.now(),
+      id,
+    )
     const current = getGenerationTask(db, id)
     syncGenerationBatch(db, current?.batchId)
     db.exec("COMMIT")

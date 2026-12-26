@@ -168,7 +168,10 @@ export async function createAndSubmitVideoTask(
       providerStatus: "queued",
       nextPollAt: Date.now(),
     })
-    return { task: markGenerationTaskRunning(db, task.id), reused: false }
+    return {
+      task: markGenerationTaskRunning(db, task.id, { settleQuota: false }),
+      reused: false,
+    }
   } catch (error) {
     failGenerationTask(db, task.id, error instanceof Error ? error.message : "视频提交失败")
     throw error

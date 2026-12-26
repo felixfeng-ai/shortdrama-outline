@@ -13,6 +13,7 @@ import {
 } from "../generation/repo.ts"
 import { notifyGenerationFinished } from "../push/service.ts"
 import { publicVideoGenerationError } from "./model.ts"
+import { resolveVideoActualCost } from "./actual-cost.ts"
 import {
   downloadMiniMaxVideo,
   queryMiniMaxVideo,
@@ -40,7 +41,9 @@ export async function reconcileProjectVideoTasks(
     try {
       const state = await queryMiniMaxVideo(task.providerTaskId!)
       if (state.status === "queued" || state.status === "running") {
-        if (state.status === "running") markGenerationTaskRunning(db, task.id)
+        if (state.status === "running") {
+          markGenerationTaskRunning(db, task.id, { settleQuota: false })
+        }
         updateGenerationProviderStatus(db, task.id, {
           providerStatus: state.status,
           nextPollAt: Date.now() + 5_000,
@@ -91,6 +94,20 @@ export async function reconcileProjectVideoTasks(
         ? request.sourceAssetId
         : null
       const requestedDuration = Number(request.duration)
+      const requestedResolution = typeof request.resolution === "string"
+        ? request.resolution
+        : "768P"
+      const billing = resolveVideoActualCost({
+        model: task.model,
+        requestedResolution,
+        requestedDuration: Number.isFinite(requestedDuration) && requestedDuration > 0
+          ? requestedDuration
+          : 5,
+        actualResolution: state.resolution,
+        actualDurationSeconds: state.durationSeconds,
+        usage: state.usage,
+        estimatedCostMicros: task.estimatedCostMicros,
+      })
       const durationMs = state.durationSeconds !== null
         ? Math.round(state.durationSeconds * 1000)
         : Number.isFinite(requestedDuration) && requestedDuration > 0
@@ -121,6 +138,7 @@ export async function reconcileProjectVideoTasks(
           resolution: state.resolution,
           ratio: state.ratio,
           usage: state.usage,
+          billing,
         },
       })
       if (request.autoSelect === true) selectGeneratedAsset(db, projectId, asset.id)
@@ -128,7 +146,9 @@ export async function reconcileProjectVideoTasks(
         providerStatus: state.status,
         nextPollAt: Date.now() + 60_000,
       })
-      const completed = completeGenerationTask(db, task.id, asset.id)
+      const completed = completeGenerationTask(db, task.id, asset.id, {
+        actualCostMicros: billing.actualCostMicros,
+      })
       await notifyGenerationFinished(db, ownerId, {
         taskId: task.id,
         targetType: task.targetType,

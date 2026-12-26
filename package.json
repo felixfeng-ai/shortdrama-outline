@@ -15,6 +15,9 @@
     "test:e2e:home-performance": "node scripts/verify-homepage-performance.mjs",
     "test:e2e:output": "node scripts/verify-output-closure.mjs",
     "check:prod": "node scripts/check-production-readiness.mjs",
+    "acceptance:paid-episode": "node scripts/verify-paid-single-episode.mjs",
+    "acceptance:login": "node scripts/await-paid-acceptance-login.mjs",
+    "verify:system-catalog": "node scripts/verify-system-catalog.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start"
