@@ -340,7 +340,15 @@ export function retryFailedImageBatch(
        WHERE id = ?`,
     ).run(Date.now(), reservation.id, IMAGE_GENERATION_UNITS, task.id)
   }
-  db.prepare("UPDATE generation_batches SET paused_at = NULL WHERE id = ?").run(batchId)
+  if (failed.length > 0) {
+    // Worker 只领取 confirmed/running 批次；重试时必须同步恢复批次状态，
+    // 否则任务虽为 queued，仍会永远卡在 stopped/failed 批次里。
+    db.prepare(
+      `UPDATE generation_batches
+       SET status = 'confirmed', paused_at = NULL, finished_at = NULL
+       WHERE id = ?`,
+    ).run(batchId)
+  }
   return getImageBatchState(db, batchId, expectedProjectId)
 }
 
@@ -373,7 +381,11 @@ export function retryFailedImageTask(
          quota_units = ?
      WHERE id = ? AND status = 'failed'`,
   ).run(Date.now(), reservation.id, IMAGE_GENERATION_UNITS, task.id)
-  db.prepare("UPDATE generation_batches SET paused_at = NULL WHERE id = ?").run(batchId)
+  db.prepare(
+    `UPDATE generation_batches
+     SET status = 'confirmed', paused_at = NULL, finished_at = NULL
+     WHERE id = ?`,
+  ).run(batchId)
   return getImageBatchState(db, batchId, expectedProjectId)
 }
 

@@ -13,6 +13,7 @@ interface ImageQueueGlobal {
   timer: NodeJS.Timeout | null
   ticking: boolean
   recovered: WeakSet<DatabaseSync>
+  cooldowns: WeakMap<DatabaseSync, number>
 }
 
 type ImageQueueRunner = (db: DatabaseSync, task: GenerationTask) => Promise<unknown>
@@ -24,6 +25,7 @@ const queueGlobal: ImageQueueGlobal = (
   timer: null,
   ticking: false,
   recovered: new WeakSet(),
+  cooldowns: new WeakMap(),
 }
 
 function queueConcurrency(env: Record<string, string | undefined> = process.env): number {
@@ -45,7 +47,11 @@ function modelConcurrency(env: Record<string, string | undefined> = process.env)
   }
 }
 
-function retrySettings(error: unknown): { retryable: boolean; retryAfterSeconds?: number } {
+function retrySettings(error: unknown): {
+  retryable: boolean
+  rateLimited: boolean
+  retryAfterSeconds?: number
+} {
   const value = error as {
     status?: number
     retryAfterSeconds?: number
@@ -53,11 +59,16 @@ function retrySettings(error: unknown): { retryable: boolean; retryAfterSeconds?
   } | null
   const message = typeof value?.message === "string" ? value.message : String(error ?? "")
   const retryAfterSeconds = Number(value?.retryAfterSeconds)
-  const retryable = value?.status === 429
+  // 供应商可能只把限流放在文本里（例如通义万相的 "Requests rate limit exceeded"），
+  // 不能只认 HTTP 429，否则会被当成普通失败快速耗尽三次重试。
+  const rateLimited = value?.status === 429
+    || /rate limit|too many requests|429|限流|频率|频繁|请求过于频繁/i.test(message)
+  const retryable = rateLimited
     || (typeof value?.status === "number" && value.status >= 500)
     || /429|频繁|限流|超时|timeout|连接失败|请求失败|暂时|could not|network/i.test(message)
   return {
     retryable,
+    rateLimited,
     ...(Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
       ? { retryAfterSeconds: Math.ceil(retryAfterSeconds) }
       : {}),
@@ -99,6 +110,8 @@ export async function runImageQueueTick(
     const concurrency = Math.max(1, options.concurrency ?? queueConcurrency())
     const modelLimits = options.modelConcurrency ?? modelConcurrency()
     const now = options.now ?? Date.now()
+    const cooldownUntil = queueGlobal.cooldowns.get(db) ?? 0
+    if (cooldownUntil > now) return 0
     const queued = listQueuedImageTasks(db, {
       now,
       limit: Math.max(concurrency * 4, 20),
@@ -129,10 +142,20 @@ export async function runImageQueueTick(
         const maxAttempts = Math.max(1, task.maxAttempts ?? 3)
         if (retry.retryable && attempt < maxAttempts) {
           const fallbackSeconds = [2, 5, 15, 30][Math.min(3, attempt - 1)]
-          const delaySeconds = retry.retryAfterSeconds ?? fallbackSeconds
+          const rateLimitSeconds = attempt <= 1 ? 60 : 120
+          const delaySeconds = retry.retryAfterSeconds
+            ?? (retry.rateLimited ? rateLimitSeconds : fallbackSeconds)
+          const nextAttemptAt = now + delaySeconds * 1_000
+          if (retry.rateLimited) {
+            // 同库的所有图片任务共享供应商冷却，避免并发任务轮流撞限流把重试次数烧光。
+            queueGlobal.cooldowns.set(
+              db,
+              Math.max(queueGlobal.cooldowns.get(db) ?? 0, nextAttemptAt),
+            )
+          }
           requeueGenerationTask(db, task.id, {
             error: error instanceof Error ? error.message : "图像生成暂时失败",
-            nextAttemptAt: Date.now() + delaySeconds * 1_000,
+            nextAttemptAt,
             attempt: attempt + 1,
           })
         } else {
