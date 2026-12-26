@@ -8976,3 +8976,290 @@
     transition: none;
   }
 }
+
+/*
+ * 侧栏底部同时承载账号和每日生产额度，不能退化成普通文字行。
+ * 完整侧栏展示身份与进度，76px 图标轨只保留账号图标和额度数字。
+ */
+.wfx-side-user {
+  gap: 10px;
+  padding: 12px 10px 10px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .012), transparent 42%),
+    var(--wfx-side);
+}
+
+.wfx-side-user .h-install {
+  width: 100%;
+  min-height: 52px;
+  gap: 10px;
+  padding: 7px 10px 7px 8px;
+  border: 1px solid var(--wfx-line);
+  border-radius: var(--wfx-radius);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .025), transparent 58%),
+    var(--wfx-surface);
+  color: var(--wfx-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.wfx-side-user .h-install:hover {
+  border-color: var(--wfx-line-strong);
+  background-color: var(--wfx-surface-2);
+}
+
+.wfx-side-user .h-install:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--wfx-accent) 72%, transparent);
+  outline-offset: 2px;
+}
+
+.wfx-side-user .h-install > .wfx-user-glyph,
+.wfx-side-user .h-install .wfx-user-initial {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: var(--wfx-radius-sm);
+  background: var(--wfx-surface-3);
+  color: var(--wfx-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.wfx-side-user .h-install > .wfx-user-glyph {
+  padding: 8px;
+}
+
+.wfx-side-user .h-install.is-authenticated .wfx-user-initial {
+  border-color: color-mix(in srgb, var(--wfx-accent) 22%, var(--wfx-line));
+  background: color-mix(in srgb, var(--wfx-accent) 10%, var(--wfx-surface-3));
+  color: var(--wfx-accent);
+}
+
+.wfx-side-user .h-install:not(.is-authenticated) .wfx-user-initial,
+.wfx-side-user .h-install.is-authenticated > .wfx-user-glyph {
+  display: none;
+}
+
+.wfx-side-user .wfx-user-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 1px;
+}
+
+.wfx-side-user .wfx-user-label {
+  color: var(--wfx-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.wfx-side-user .wfx-user-note {
+  overflow: hidden;
+  color: var(--wfx-faint);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfx-side-user .h-install > .wfx-user-chevron {
+  display: block;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  fill: none;
+  stroke: var(--wfx-faint);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wfx-side-user .h-quota {
+  margin-left: 0;
+  padding-left: 0;
+}
+
+.signal-desk .wfx-side-user .wfx-quota-summary {
+  display: grid;
+}
+
+.wfx-quota-summary {
+  --quota-tone: var(--wfx-mint);
+  display: grid;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--wfx-line);
+  border-radius: var(--wfx-radius);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--quota-tone) 3.5%, transparent), transparent 58%),
+    var(--wfx-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .022);
+}
+
+.wfx-quota-summary.is-low {
+  --quota-tone: var(--wfx-accent);
+}
+
+.wfx-quota-summary.is-exhausted {
+  --quota-tone: var(--wfx-danger);
+}
+
+.wfx-quota-summary.is-unlimited {
+  --quota-tone: var(--wfx-ink);
+}
+
+.wfx-quota-summary-head {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wfx-quota-summary-label {
+  overflow: hidden;
+  color: var(--wfx-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfx-quota-summary-value {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--wfx-ink);
+  font-family: var(--wfx-font-latin);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wfx-quota-summary-value small {
+  margin-left: 1px;
+  color: var(--wfx-faint);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.wfx-quota-summary-track {
+  height: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .065);
+}
+
+.wfx-quota-summary-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--quota-tone);
+  transition: width 220ms var(--ease);
+}
+
+.wfx-quota-summary-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  color: var(--wfx-faint);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.wfx-quota-summary-meta span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wfx-quota-summary-meta .wfx-quota-summary-status {
+  flex: 0 0 auto;
+  color: var(--quota-tone);
+  font-weight: 500;
+}
+
+@media (max-width: 960px) {
+  .signal-desk .wfx-side-user .h-install .wfx-user-copy {
+    display: grid;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1080px) {
+  .wfx-side-user {
+    gap: 8px;
+    padding: 10px 8px 8px;
+  }
+
+  .wfx-side-user .h-install {
+    width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 5px;
+  }
+
+  .wfx-side-user .h-install .wfx-user-copy,
+  .wfx-side-user .h-install > .wfx-user-chevron {
+    display: none;
+  }
+
+  .wfx-side-user .h-install.is-authenticated .wfx-user-initial {
+    display: grid;
+  }
+
+  .wfx-side-user .h-install:not(.is-authenticated) > .wfx-user-glyph {
+    display: grid;
+  }
+
+  .wfx-side-user .wfx-quota-summary {
+    width: 44px;
+    min-height: 44px;
+    align-content: center;
+    padding: 6px;
+  }
+
+  .wfx-quota-summary-label,
+  .wfx-quota-summary-meta,
+  .wfx-quota-summary-value small {
+    display: none;
+  }
+
+  .wfx-quota-summary-head {
+    justify-content: center;
+  }
+
+  .wfx-quota-summary-value {
+    font-size: 11px;
+    line-height: 15px;
+  }
+
+  .wfx-quota-summary-track {
+    width: 24px;
+    margin: 5px auto 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wfx-side-user .h-install,
+  .wfx-quota-summary-track i {
+    transition: none;
+  }
+}

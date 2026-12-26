@@ -56,7 +56,20 @@ export default function QuotaBar({
 
   if (failed) return null
   if (!quota) {
-    if (inline) return <span className="h-quota" aria-hidden="true">创作额度 —</span>
+    if (inline) {
+      return (
+        <div className="h-quota wfx-quota-summary is-loading" aria-hidden="true">
+          <div className="wfx-quota-summary-head">
+            <span className="wfx-quota-summary-label">今日创作额度</span>
+            <b className="wfx-quota-summary-value">—</b>
+          </div>
+          <div className="wfx-quota-summary-track"><i style={{ width: "0%" }} /></div>
+          <div className="wfx-quota-summary-meta">
+            <span>正在读取额度</span>
+          </div>
+        </div>
+      )
+    }
     if (compact) {
       return <div className="hidden h-6 w-52 animate-pulse rounded-chip bg-surface-soft sm:block" aria-hidden="true" />
     }
@@ -98,28 +111,50 @@ export default function QuotaBar({
     ? '内部管理账号不扣减平台额度，真实模型调用仍会记录用量；上游供应商自身限流和余额限制继续生效。'
     : `本日创作额度 ${quota.remaining}/${quota.limit} 单位。当前 ${estimate.episodeCount} 集项目约 ${estimate.units} 单位；${presetText}。图片生成 ${quota.mediaCosts.imageGenerate} 单位、编辑 ${quota.mediaCosts.imageEdit} 单位、成片 ${quota.mediaCosts.render} 单位；视频、TTS 与 Agent 重试共用本额度。`
 
-  // 顶栏内联版：只留数字，明细进 title
+  // 侧栏内联版：把余额、比例和项目估算收成一个可扫描的状态面板。
   if (inline) {
     if (unlimited) {
       return (
-        <span className="h-quota" title={detail}>
-          管理账号 · 无限额度
-        </span>
+        <div className="h-quota wfx-quota-summary is-unlimited" title={detail}>
+          <div className="wfx-quota-summary-head">
+            <span className="wfx-quota-summary-label">今日创作额度</span>
+            <b className="wfx-quota-summary-value">不限次数</b>
+          </div>
+          <div className="wfx-quota-summary-track" aria-hidden="true">
+            <i style={{ width: "100%" }} />
+          </div>
+          <div className="wfx-quota-summary-meta">
+            <span>管理账号</span>
+            <span>用量仍入台账</span>
+          </div>
+        </div>
       )
     }
     const inlineTitle = exhausted
       ? `${label}（本日 ${quota.remaining}/${quota.limit} 单位），明天按北京时间恢复。`
       : `${label}：${detail}`
+    const inlineTone = exhausted ? "is-exhausted" : low ? "is-low" : "is-healthy"
+    const inlineStatus = exhausted ? "明日恢复" : low ? "余额偏低" : "额度充足"
+    const inlineEstimate = estimate.projectsLeft >= 1
+      ? `约 ${estimate.projectsLeft} 部 ${estimate.episodeCount} 集`
+      : "不足一部完整短剧"
     return (
-      <span
-        className="h-quota"
-        style={exhausted || low ? { color: 'rgb(var(--c-accent-700))' } : undefined}
-        title={inlineTitle}
-      >
-        {exhausted
-          ? '创作额度用尽'
-          : `创作额度 ${quota.remaining}/${quota.limit} · ${estimate.projectsLeft} 部 ${estimate.episodeCount} 集`}
-      </span>
+      <div className={`h-quota wfx-quota-summary ${inlineTone}`} title={inlineTitle}>
+        <div className="wfx-quota-summary-head">
+          <span className="wfx-quota-summary-label">今日创作额度</span>
+          <b className="wfx-quota-summary-value">
+            <span>{quota.remaining}</span>
+            <small>/{quota.limit}</small>
+          </b>
+        </div>
+        <div className="wfx-quota-summary-track" aria-hidden="true">
+          <i style={{ width: `${Math.round(ratio * 100)}%` }} />
+        </div>
+        <div className="wfx-quota-summary-meta">
+          <span>{inlineEstimate}</span>
+          <span className="wfx-quota-summary-status">{inlineStatus}</span>
+        </div>
+      </div>
     )
   }
 
