@@ -188,6 +188,7 @@ function validatePayload(
       inMs,
       outMs,
       muted: clip.muted === true,
+      ...(typeof clip.autoMuted === "boolean" ? { autoMuted: clip.autoMuted } : {}),
       volume: Math.max(0, Math.min(1, Number(clip.volume) || 0)),
       status: status as TimelinePayload["clips"][number]["status"],
       reason,

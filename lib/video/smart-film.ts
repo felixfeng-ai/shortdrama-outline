@@ -22,8 +22,12 @@ import {
   initializeEpisodeTimeline,
   saveTimelineDraft,
 } from "../timeline/repo.ts"
-import type { TimelinePayload } from "../timeline/types.ts"
-import { inspectTimelineDialogue, type TimelineShotInput } from "./render-plan.ts"
+import type { TimelineClip, TimelinePayload } from "../timeline/types.ts"
+import {
+  inspectTimelineDialogue,
+  type TimelineDialogueLine,
+  type TimelineShotInput,
+} from "./render-plan.ts"
 
 function shotId(shot: TimelineShotInput): string {
   return typeof shot.entityId === "string"
@@ -31,6 +35,30 @@ function shotId(shot: TimelineShotInput): string {
     : typeof shot.id === "string"
       ? shot.id.trim()
       : ""
+}
+
+/**
+ * 旧版本把「缺少音色/配音」直接写成 muted=true，没有来源标记，导致补配音后
+ * 智能成片仍把对白当作用户手动静音跳过。这里把自动静音和旧版无标记静音先解除，
+ * 交给后续 inspect 决定是复用已有 TTS 还是重新生成；autoMuted=false 的手动静音保持不动。
+ */
+export function recoverAutoMutedDialogue(
+  payload: TimelinePayload,
+  lines: TimelineDialogueLine[],
+): number {
+  const clips: TimelineClip[] = payload.clips
+  const byId = new Map(clips.map((clip) => [clip.id, clip]))
+  let recovered = 0
+  for (const line of lines) {
+    if (!line.dialogue.trim()) continue
+    const clip = byId.get(line.clipId)
+    if (!clip || !clip.muted) continue
+    if (clip.autoMuted === false) continue
+    clip.muted = false
+    clip.autoMuted = true
+    recovered += 1
+  }
+  return recovered
 }
 
 function latestVideosByShot(assets: GeneratedAsset[]): Map<string, GeneratedAsset> {
@@ -131,12 +159,21 @@ export async function prepareSmartEpisodeFilm(
   let generatedTtsCount = 0
   const audioTasks = listGenerationTasks(db, input.projectId, undefined, undefined, "audio")
   const audioAssets = listGeneratedAssets(db, input.projectId, undefined, undefined, "audio")
-  const inspection = inspectTimelineDialogue({
+  let inspection = inspectTimelineDialogue({
     timeline: payload,
     shots,
     tasks: audioTasks,
     assets: audioAssets,
   })
+  if (recoverAutoMutedDialogue(payload, inspection.lines) > 0) {
+    // 解除自动静音后重新对账：已有配音资产会直接复用，没有资产的重新进入 TTS 流程。
+    inspection = inspectTimelineDialogue({
+      timeline: payload,
+      shots,
+      tasks: audioTasks,
+      assets: audioAssets,
+    })
+  }
   const missingAudioClipIds = new Set(
     inspection.issues
       .filter((issue) => issue.code === "missing-dialogue-audio" && issue.clipId)
@@ -165,8 +202,10 @@ export async function prepareSmartEpisodeFilm(
       )
       generatedTtsCount += 1
       clip.muted = false
+      clip.autoMuted = false
     } catch (error) {
       clip.muted = true
+      clip.autoMuted = true
       warnings.push(
         `第 ${clip.shotNumber} 镜未生成配音，已自动静音：${error instanceof Error ? error.message : "配音失败"}`,
       )

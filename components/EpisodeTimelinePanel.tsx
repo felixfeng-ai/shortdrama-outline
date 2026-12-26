@@ -569,7 +569,7 @@ export default function EpisodeTimelinePanel({
   function toggleMute(index: number) {
     if (!draft) return
     const clips = draft.payload.clips.map((clip, clipIndex) =>
-      clipIndex === index ? { ...clip, muted: !clip.muted } : clip
+      clipIndex === index ? { ...clip, muted: !clip.muted, autoMuted: false } : clip
     )
     void saveClips(clips, `已更新镜头静音状态，草稿 v${draft.revision + 1}。`)
   }

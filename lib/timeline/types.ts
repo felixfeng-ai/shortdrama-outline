@@ -19,6 +19,8 @@ export interface TimelineClip {
   inMs: number
   outMs: number
   muted: boolean
+  /** 自动静音可被补配音恢复；用户手动静音必须保留。旧数据无此字段时按自动静音兼容。 */
+  autoMuted?: boolean
   volume: number
   status: TimelineClipStatus
   reason: string | null
