@@ -12,6 +12,7 @@ export function isAllowedPushEndpoint(value: string): boolean {
     if (url.protocol !== "https:" || !url.hostname) return false
     const host = url.hostname.toLowerCase()
     return host === "fcm.googleapis.com"
+      || /^jmt\d+\.google\.com$/.test(host)
       || host === "updates.push.services.mozilla.com"
       || host === "web.push.apple.com"
       || host.endsWith(".push.apple.com")
