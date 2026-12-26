@@ -188,3 +188,48 @@ test("ACCEPT-4 Markdown 报告保留成本事实与人工验收清单", async ()
   assert.match(markdown, /Push/)
   assert.match(markdown, /verify:system-catalog/)
 })
+
+test("ACCEPT-5 指定视频批次时只审计该批次，历史失败不污染当前验收", async () => {
+  const config = readPaidAcceptanceConfig({
+    ...PROD_ENV,
+    PAID_ACCEPTANCE_VIDEO_BATCH_ID: "batch-current",
+  })
+  assert.equal(config.videoBatchId, "batch-current")
+  const { fetchImpl } = acceptanceFetch({
+    tasks: [
+      {
+        id: "old-failed",
+        batchId: "batch-old",
+        providerId: "minimax",
+        model: "MiniMax-H3-Lite",
+        status: "failed",
+        estimatedCostMicros: 2_600_000,
+        actualCostMicros: 0,
+      },
+      {
+        id: "current-success",
+        batchId: "batch-current",
+        providerId: "minimax",
+        model: "MiniMax-H3-Lite",
+        status: "succeeded",
+        estimatedCostMicros: 1_300_000,
+        actualCostMicros: 1_300_000,
+      },
+    ],
+  })
+  const report = await runPaidAcceptance(config, { fetchImpl })
+  assert.equal(report.passed, true)
+  assert.equal(report.videoBatchId, "batch-current")
+  assert.equal(report.summary.videoTasks.total, 1)
+  assert.equal(report.summary.videoTasks.failed, 0)
+  assert.equal(report.tasks[0].id, "current-success")
+  assert.match(formatPaidAcceptanceMarkdown(report), /验收视频批次：batch-current/)
+
+  assert.throws(
+    () => readPaidAcceptanceConfig({
+      ...PROD_ENV,
+      PAID_ACCEPTANCE_VIDEO_BATCH_ID: "bad batch id!",
+    }),
+    /PAID_ACCEPTANCE_VIDEO_BATCH_ID/,
+  )
+})

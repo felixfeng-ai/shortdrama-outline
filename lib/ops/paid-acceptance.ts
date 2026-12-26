@@ -12,6 +12,7 @@ export interface PaidAcceptanceConfig {
   authHeaders: Record<string, string>
   allowLocal: boolean
   outputDir: string
+  videoBatchId: string | null
 }
 
 export interface PaidAcceptanceCheck {
@@ -23,6 +24,7 @@ export interface PaidAcceptanceCheck {
 
 export interface PaidAcceptanceTask {
   id: string
+  batchId: string | null
   providerId: string
   model: string
   status: string
@@ -43,6 +45,7 @@ export interface PaidAcceptanceReport {
   generatedAt: number
   baseUrl: string
   projectId: string
+  videoBatchId: string | null
   maxBudgetMicros: number
   passed: boolean
   blockers: string[]
@@ -162,6 +165,13 @@ export function readPaidAcceptanceConfig(
     )
   }
 
+  const rawVideoBatchId = envText(env, "PAID_ACCEPTANCE_VIDEO_BATCH_ID")
+  if (rawVideoBatchId && !PROJECT_ID_PATTERN.test(rawVideoBatchId)) {
+    throw new PaidAcceptanceConfigError(
+      "PAID_ACCEPTANCE_VIDEO_BATCH_ID 格式不正确（需为 4-120 位字母、数字、下划线或短横线）",
+    )
+  }
+
   const maxYuan = positiveNumber(envText(env, "PAID_ACCEPTANCE_MAX_YUAN"))
   if (maxYuan <= 0) {
     throw new PaidAcceptanceConfigError(
@@ -198,6 +208,7 @@ export function readPaidAcceptanceConfig(
     authHeaders,
     allowLocal,
     outputDir: envText(env, "PAID_ACCEPTANCE_OUTPUT_DIR") || ".artifacts/paid-acceptance",
+    videoBatchId: rawVideoBatchId || null,
   }
 }
 
@@ -255,6 +266,7 @@ function normalizeTask(raw: unknown): PaidAcceptanceTask | null {
   const record = raw as Record<string, unknown>
   return {
     id: normalizeText(record.id, 160),
+    batchId: normalizeText(record.batchId, 160) || null,
     providerId: normalizeText(record.providerId, 80),
     model: normalizeText(record.model, 120),
     status: normalizeText(record.status, 40) || "unknown",
@@ -336,9 +348,12 @@ export async function runPaidAcceptance(
     ),
     "视频任务查询",
   )
-  const tasks = (Array.isArray(generationsData.tasks) ? generationsData.tasks : [])
+  const allTasks = (Array.isArray(generationsData.tasks) ? generationsData.tasks : [])
     .map(normalizeTask)
     .filter((task): task is PaidAcceptanceTask => task !== null)
+  const tasks = config.videoBatchId
+    ? allTasks.filter((task) => task.batchId === config.videoBatchId)
+    : allTasks
 
   const deliveryData = unwrapApiData(
     await fetchJson(
@@ -425,6 +440,7 @@ export async function runPaidAcceptance(
     generatedAt: now,
     baseUrl: config.baseUrl,
     projectId: config.projectId,
+    videoBatchId: config.videoBatchId,
     maxBudgetMicros: config.maxBudgetMicros,
     passed: blockers.length === 0,
     blockers,
@@ -467,6 +483,7 @@ export function formatPaidAcceptanceMarkdown(report: PaidAcceptanceReport): stri
     `- 结论：${report.passed ? "通过" : "未通过"}`,
     `- 站点：${report.baseUrl}`,
     `- 项目：${report.projectId}`,
+    ...(report.videoBatchId ? [`- 验收视频批次：${report.videoBatchId}`] : []),
     `- 生成时间：${new Date(report.generatedAt).toISOString()}`,
     `- 预算上限：${yuan(report.maxBudgetMicros)}`,
     `- 预估成本：${yuan(report.summary.cost.estimatedCostMicros)}`,
