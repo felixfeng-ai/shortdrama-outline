@@ -8838,3 +8838,141 @@
     bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
+
+/*
+ * 首次入口把帮助信息收成一条底部工具带。
+ * 该布局只作用于 /start，避免改变项目工作区的密度和底部安全间距。
+ */
+.signal-desk .wfx-content-start {
+  display: flex;
+  min-height: calc(100dvh - 58px);
+  flex-direction: column;
+  padding-bottom: 18px;
+}
+
+.wfx-workspace-main-start {
+  padding-bottom: 0;
+}
+
+.wfx-content-start > .wfx-onboarding {
+  margin-bottom: 12px;
+}
+
+.wfx-content-start > .site-legal-footer {
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding-top: 12px;
+  padding-bottom: 0;
+}
+
+.wfx-content-start .wfx-onboarding-support {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px 12px;
+  padding: 12px 0 0;
+  background: transparent;
+}
+
+.wfx-onboarding-support-options {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wfx-content-start .wfx-onboarding-support details {
+  min-width: 0;
+  border: 0;
+}
+
+.wfx-content-start .wfx-onboarding-support summary {
+  position: relative;
+  min-height: 40px;
+  gap: 8px;
+  padding: 8px 38px 8px 12px;
+  border: 1px solid var(--wfx-line);
+  border-radius: var(--wfx-radius-sm);
+  background: var(--wfx-surface-2);
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.wfx-content-start .wfx-onboarding-support summary::after {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1px solid var(--wfx-faint);
+  border-bottom: 1px solid var(--wfx-faint);
+  content: "";
+  transform: rotate(45deg);
+  transition: transform 150ms var(--ease), border-color 150ms var(--ease);
+}
+
+.wfx-content-start .wfx-onboarding-support details[open] summary {
+  border-color: var(--wfx-line-strong);
+  background: var(--wfx-surface-3);
+}
+
+.wfx-content-start .wfx-onboarding-support details[open] summary::after {
+  margin-top: -2px;
+  border-color: var(--wfx-accent);
+  transform: rotate(225deg);
+}
+
+.wfx-content-start .wfx-onboarding-support .wfx-onboarding-source-grid,
+.wfx-content-start .wfx-onboarding-support .wfx-onboarding-steps {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--wfx-line);
+  border-radius: var(--wfx-radius-sm);
+  background: var(--wfx-surface);
+}
+
+.wfx-content-start .wfx-onboarding-docs {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid var(--wfx-line);
+  border-radius: var(--wfx-radius-sm);
+  background: var(--wfx-surface-2);
+  color: var(--wfx-muted);
+  white-space: nowrap;
+  transition: border-color 150ms var(--ease), color 150ms var(--ease);
+}
+
+.wfx-content-start .wfx-onboarding-support summary:hover,
+.wfx-content-start .wfx-onboarding-docs:hover,
+.wfx-content-start .wfx-onboarding-support summary:focus-visible,
+.wfx-content-start .wfx-onboarding-docs:focus-visible {
+  border-color: var(--wfx-line-strong);
+  color: var(--wfx-ink);
+}
+
+@media (max-width: 700px) {
+  .wfx-content-start {
+    padding-bottom: 16px;
+  }
+
+  .wfx-content-start .wfx-onboarding-support,
+  .wfx-onboarding-support-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wfx-content-start .wfx-onboarding-docs {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wfx-content-start .wfx-onboarding-support summary,
+  .wfx-content-start .wfx-onboarding-support summary::after,
+  .wfx-content-start .wfx-onboarding-docs {
+    transition: none;
+  }
+}

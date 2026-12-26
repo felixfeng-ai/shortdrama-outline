@@ -393,37 +393,39 @@ export default function WorkspaceOnboarding({
       </section>
 
       <section className="wfx-onboarding-support" aria-label="更多创作起点">
-        <details>
-          <summary>
-            <span>更多起点</span>
-            <b>导入小说或剧本</b>
-          </summary>
-          <div className="wfx-onboarding-source-grid">
-            <button className="wfx-onboarding-entry" type="button" onClick={onOpenSource}>
-              <span className="wfx-onboarding-entry-icon"><SourceIcon /></span>
-              <span className="wfx-onboarding-entry-copy">
-                <b>导入小说或剧本</b>
-                <small>保留原文，再整理人物关系、改编计划和短剧结构。</small>
-              </span>
-              <ArrowIcon />
-            </button>
-          </div>
-        </details>
+        <div className="wfx-onboarding-support-options">
+          <details>
+            <summary>
+              <span>更多起点</span>
+              <b>导入小说或剧本</b>
+            </summary>
+            <div className="wfx-onboarding-source-grid">
+              <button className="wfx-onboarding-entry" type="button" onClick={onOpenSource}>
+                <span className="wfx-onboarding-entry-icon"><SourceIcon /></span>
+                <span className="wfx-onboarding-entry-copy">
+                  <b>导入小说或剧本</b>
+                  <small>保留原文，再整理人物关系、改编计划和短剧结构。</small>
+                </span>
+                <ArrowIcon />
+              </button>
+            </div>
+          </details>
 
-        <details>
-          <summary>
-            <span>创作方式</span>
-            <b>完整六步</b>
-          </summary>
-          <ol className="wfx-onboarding-steps">
-            {ONBOARDING_STEPS.map((step, index) => (
-              <li key={step.key}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <div><b>{step.label}</b><small>{step.output}</small></div>
-              </li>
-            ))}
-          </ol>
-        </details>
+          <details>
+            <summary>
+              <span>创作方式</span>
+              <b>完整六步</b>
+            </summary>
+            <ol className="wfx-onboarding-steps">
+              {ONBOARDING_STEPS.map((step, index) => (
+                <li key={step.key}>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <div><b>{step.label}</b><small>{step.output}</small></div>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </div>
 
         <a className="wfx-onboarding-docs" href="/docs#quick-start">查看使用教程</a>
       </section>

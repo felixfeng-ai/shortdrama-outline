@@ -142,3 +142,17 @@ test("ONB11 首次入口删除重复眉标、解释段和二次预算摘要", ()
   assert.doesNotMatch(source, /你会在第一次拿到/)
   assert.doesNotMatch(source, /wfx-onboarding-selection/)
 })
+
+test("ONB12 首次入口底部支持区保持紧凑并将政策栏收在页面底部", () => {
+  const start = fs.readFileSync("components/WorkspaceStart.tsx", "utf8")
+  const css = fs.readFileSync("app/workspace-shell.css", "utf8")
+
+  assert.match(start, /wfx-content wfx-content-start/)
+  assert.match(start, /wfx-workspace-main wfx-workspace-main-start/)
+  assert.match(css, /\.wfx-content-start\s*\{[^}]*display:\s*flex/s)
+  assert.match(css, /\.wfx-content-start\s*\{[^}]*padding-bottom:\s*18px/s)
+  assert.match(css, /\.wfx-workspace-main-start\s*\{[^}]*padding-bottom:\s*0/s)
+  assert.match(css, /\.wfx-onboarding-support\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/s)
+  assert.match(css, /\.wfx-onboarding-support\s+summary\s*\{[^}]*min-height:\s*40px/s)
+  assert.match(css, /\.wfx-content-start\s*>\s*\.site-legal-footer\s*\{[^}]*margin-top:\s*auto/s)
+})

@@ -155,7 +155,7 @@ export default function WorkspaceStart() {
         }}
       />
 
-      <div className="wfx-workspace-main">
+      <div className="wfx-workspace-main wfx-workspace-main-start">
         <WorkspaceTopbar
           mode="overview"
           projectTitle=""
@@ -167,7 +167,7 @@ export default function WorkspaceStart() {
           onOpenMore={() => {}}
         />
 
-        <div className="wfx-content">
+        <div className="wfx-content wfx-content-start">
           <InlineReleaseNotice />
           <div className="wfx-mode-strip">
             <WorkspaceModeTabs
