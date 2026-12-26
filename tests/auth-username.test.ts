@@ -83,6 +83,8 @@ test("USR3 账户接口可以保存用户名，并拒绝与其他账户冲突", 
   const db = getDbForRequest()
   const first = emailSession(db, "first@example.com")
   const second = emailSession(db, "second@example.com")
+  // 自动用户名只由中文形容词和角色组成，带下划线的合法用户名不会随机撞上默认名。
+  const uniqueUsername = "青禾_验收"
 
   const patch = accountRoute.PATCH
   assert.equal(typeof patch, "function")
@@ -93,12 +95,12 @@ test("USR3 账户接口可以保存用户名，并拒绝与其他账户冲突", 
       "content-type": "application/json",
       cookie: `chengju_auth=${first.token}`,
     },
-    body: JSON.stringify({ username: "青禾编剧" }),
+    body: JSON.stringify({ username: uniqueUsername }),
   }))
   const savedPayload = await saved.json()
   assert.equal(saved.status, 200)
-  assert.equal(savedPayload.data.user.username, "青禾编剧")
-  assert.equal(savedPayload.data.user.displayName, "青禾编剧")
+  assert.equal(savedPayload.data.user.username, uniqueUsername)
+  assert.equal(savedPayload.data.user.displayName, uniqueUsername)
 
   const conflict = await patch(new Request("http://localhost/api/account", {
     method: "PATCH",
@@ -106,7 +108,7 @@ test("USR3 账户接口可以保存用户名，并拒绝与其他账户冲突", 
       "content-type": "application/json",
       cookie: `chengju_auth=${second.token}`,
     },
-    body: JSON.stringify({ username: "青禾编剧" }),
+    body: JSON.stringify({ username: uniqueUsername }),
   }))
   const conflictPayload = await conflict.json()
   assert.equal(conflict.status, 409)
