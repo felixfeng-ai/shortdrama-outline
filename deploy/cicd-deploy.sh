@@ -128,12 +128,38 @@ test -f node_modules/next/dist/client/components/builtin/global-not-found.js || 
     echo "❌ Next 内置页面缺失，node_modules 未完整安装"
     exit 1
 }
-if ! npm run build >/tmp/chengju-build.log 2>&1; then
-    echo "❌ 生产构建失败，完整日志："
-    tail -n 120 /tmp/chengju-build.log
-    exit 1
+if [ -n "${CHENGJU_PREBUILT_NEXT:-}" ]; then
+    # 生产服务器只有约 2GB 内存；本地 Next 16 构建可能被 OOM Kill。
+    # 使用 CI 在独立 runner 生成的 .next 产物，服务器只负责校验、替换和启动。
+    if [ ! -f "$CHENGJU_PREBUILT_NEXT" ]; then
+        echo "❌ 预构建产物不存在：$CHENGJU_PREBUILT_NEXT"
+        exit 1
+    fi
+    PREBUILT_DIR="$DIR/.next.prebuilt.$$"
+    rm -rf "$PREBUILT_DIR"
+    mkdir -p "$PREBUILT_DIR"
+    if ! tar -xzf "$CHENGJU_PREBUILT_NEXT" -C "$PREBUILT_DIR" \
+        || [ ! -f "$PREBUILT_DIR/.next/BUILD_ID" ]; then
+        echo "❌ 预构建产物解压或校验失败"
+        rm -rf "$PREBUILT_DIR"
+        exit 1
+    fi
+    OLD_NEXT="$DIR/.next.previous.$$"
+    if [ -d "$DIR/.next" ]; then
+        mv "$DIR/.next" "$OLD_NEXT"
+    fi
+    mv "$PREBUILT_DIR/.next" "$DIR/.next"
+    rm -rf "$PREBUILT_DIR"
+    rm -rf "$OLD_NEXT"
+    echo "✅ 已使用 CI 预构建产物，跳过服务器构建"
+else
+    if ! npm run build >/tmp/chengju-build.log 2>&1; then
+        echo "❌ 生产构建失败，完整日志："
+        tail -n 120 /tmp/chengju-build.log
+        exit 1
+    fi
+    tail -n 8 /tmp/chengju-build.log
 fi
-tail -n 8 /tmp/chengju-build.log
 
 echo "=== 6/6 启动 ==="
 # 用 ecosystem 配置文件启动，不依赖 PM2 遗留的进程表

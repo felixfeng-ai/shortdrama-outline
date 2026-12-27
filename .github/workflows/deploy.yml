@@ -32,6 +32,14 @@ jobs:
       - run: npm run build
       - run: npx playwright@1.64.0 install --with-deps chromium
       - run: npm run test:e2e:core
+      - name: 打包预构建 Next 产物
+        run: tar -czf next-runtime.tar.gz --exclude=.next/cache --exclude=.next/dev .next
+      - name: 上传预构建 Next 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: prebuilt-next-runtime
+          path: next-runtime.tar.gz
+          retention-days: 1
       - name: 输出核心 E2E 失败日志
         if: failure()
         run: |
@@ -59,6 +67,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: 下载预构建 Next 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: prebuilt-next-runtime
+          path: .
+      - name: 上传预构建产物到服务器
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.CHENGJU_HOST }}
+          username: ubuntu
+          key: ${{ secrets.CHENGJU_SSH_KEY }}
+          source: next-runtime.tar.gz
+          target: /tmp/veyatv-prebuild
+          overwrite: true
       - name: SSH 执行服务器部署脚本
         uses: appleboy/ssh-action@v1.2.0
         env:
@@ -100,4 +122,5 @@ jobs:
             cd /opt/chengju
             git fetch origin main --quiet
             git reset --hard origin/main --quiet
+            export CHENGJU_PREBUILT_NEXT=/tmp/veyatv-prebuild/next-runtime.tar.gz
             bash /opt/chengju/deploy/cicd-deploy.sh
