@@ -14,6 +14,11 @@ import {
 } from './agent/tools.ts'
 import type { ArtifactKind } from './assets/types.ts'
 import type { StepKey } from './types.ts'
+import {
+  estimateVideoSelectionCost,
+  resolveVideoSelection,
+} from './video/catalog.ts'
+import { getPublicVideoCapabilities } from './video/model.ts'
 
 export const MOBILE_AGENT_MAX_CALLS = AGENT_CHAT_MAX_CALLS
 
@@ -216,6 +221,88 @@ export function buildMobileAgentState(input: {
   }
 }
 
+const QUICK_COUNT: Record<string, number> = {
+  '一': 1,
+  '二': 2,
+  '两': 2,
+  '三': 3,
+  '四': 4,
+  '五': 5,
+  '六': 6,
+  '七': 7,
+  '八': 8,
+  '九': 9,
+  '十': 10,
+}
+
+const QUICK_VIDEO_BUDGET_PROMPT = /^(算|估算|预估).*(?:视频)?预算/
+
+/**
+ * 移动端快捷问题「算两镜视频预算」是确定性意图，不能交给模型自由选择工具：
+ * 模型曾先查项目状态和文档而耗尽 3 次调用，最终没有给出预算。
+ * 这里直接复用 propose_video_plan 的真实价格与校验，不创建任务、不扣额度。
+ */
+function quickVideoBudgetTurn(
+  prompt: string,
+  state: AgentState,
+): MobileAgentTurnResult | null {
+  if (!QUICK_VIDEO_BUDGET_PROMPT.test(prompt.replace(/\s+/g, ''))) return null
+  if (state.shots.length === 0) {
+    return {
+      reply: '当前项目还没有分镜，暂时无法计算视频预算。',
+      cards: [],
+      toolNames: [],
+      modelCalls: 0,
+    }
+  }
+  const countMatch = prompt.match(/([0-9]+|[一二两三四五六七八九十])\s*镜/)
+  const requested = countMatch
+    ? (/^\d+$/.test(countMatch[1]) ? Number(countMatch[1]) : QUICK_COUNT[countMatch[1]] ?? 2)
+    : 2
+  const count = Math.max(1, Math.min(12, requested))
+  const shotIds = state.shots.slice(0, count).map((shot) => shot.targetId)
+  const capabilities = getPublicVideoCapabilities()
+  const selection = resolveVideoSelection(capabilities)
+  const durationSeconds = 5
+  const unitCost = estimateVideoSelectionCost(
+    capabilities,
+    selection.model,
+    selection.resolution,
+    durationSeconds,
+  )
+  if (unitCost === null) {
+    return {
+      reply: '当前视频模型配置不支持这个预算组合，请检查模型与分辨率。',
+      cards: [],
+      toolNames: [],
+      modelCalls: 0,
+    }
+  }
+  const estimatedCostMicros = unitCost * shotIds.length
+  const budgetLimitMicros = Math.ceil(estimatedCostMicros * 1.2)
+  const executed = createToolExecutors(state).propose_video_plan({
+    shotIds,
+    model: selection.model,
+    resolution: selection.resolution,
+    durationSeconds,
+    budgetLimitMicros,
+  })
+  if (!executed.ok || !executed.card) {
+    return {
+      reply: executed.content || '视频预算生成失败，请稍后再试。',
+      cards: [],
+      toolNames: ['propose_video_plan'],
+      modelCalls: 0,
+    }
+  }
+  return {
+    reply: `${shotIds.length} 镜按 ${selection.model} / ${selection.resolution} / ${durationSeconds} 秒估算，预计 ¥${(estimatedCostMicros / 1_000_000).toFixed(2)}；仅生成预算卡，尚未创建任务。`,
+    cards: [executed.card],
+    toolNames: ['propose_video_plan'],
+    modelCalls: 0,
+  }
+}
+
 export async function runMobileAgentTurn(
   input: { prompt: string; state: AgentState },
   deps: {
@@ -223,6 +310,8 @@ export async function runMobileAgentTurn(
     charge: () => void
   },
 ): Promise<MobileAgentTurnResult> {
+  const quick = quickVideoBudgetTurn(input.prompt, input.state)
+  if (quick) return quick
   const toolNames: string[] = []
   const result = await runAgentLoop(input.prompt, {
     callModel: async (messages) => {
