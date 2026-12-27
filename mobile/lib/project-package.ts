@@ -79,7 +79,7 @@ export function readStoreZip(buffer: Uint8Array): Map<string, Uint8Array> {
     const name = decodeName(buffer.subarray(nameStart, nameEnd));
     validateEntryPath(name);
     if (flags & 0x1) throw new Error('不支持加密 ZIP');
-    if (method !== 0) throw new Error('仅支持成剧导出的未压缩 ZIP');
+    if (method !== 0) throw new Error('仅支持 VeyaTV 导出的未压缩 ZIP');
     if (compressedSize !== uncompressedSize) throw new Error('ZIP 条目尺寸不一致');
     if (u32(view, localOffset) !== 0x04034b50) throw new Error('ZIP 本地文件头损坏');
     const localNameLength = u16(view, localOffset + 26);

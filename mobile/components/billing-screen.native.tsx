@@ -174,7 +174,7 @@ export default function BillingScreen() {
         />
         <ScrollView contentContainerStyle={styles.content}>
           <Panel elevated style={styles.hero}>
-            <Kicker>成剧创作额度</Kicker>
+            <Kicker>VeyaTV 创作额度</Kicker>
             <Text style={styles.title}>按商店本地价格订阅</Text>
             <BodyText dim>
               购买由 Apple App Store 或 Google Play 完成；只有服务端核验通过后才会同步权益。

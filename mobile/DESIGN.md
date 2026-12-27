@@ -1,4 +1,4 @@
-# 成剧 VeyaFrame · Native App 设计系统
+# VeyaTV · Native App 设计系统
 
 > 原生 App 视觉基线。此文件只描述移动端；Web 继续使用仓库根目录的 `DESIGN.md`。
 > 页面结构沿用豆包式轻量创作 Agent；项目、任务、账户保留为能力入口，不设置底部工作台。

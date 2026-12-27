@@ -94,7 +94,7 @@ export default function MeScreen() {
   }, []);
 
   async function onEnableNotifications() {
-    if (notificationState === 'loading') return;
+    if (notificationState === 'loading' || notificationState === 'unsupported') return;
     try {
       if (notificationState === 'granted' && pushToken) {
         setNotificationState('loading');
@@ -180,7 +180,7 @@ export default function MeScreen() {
       icon: 'bell',
       label: '通知与提醒',
       value: notificationValue,
-      onPress: onEnableNotifications,
+      onPress: notificationState === 'unsupported' ? undefined : onEnableNotifications,
     },
     {
       key: 'devices',
@@ -347,6 +347,10 @@ export default function MeScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${item.label}，${item.value}`}
+                  accessibilityState={{
+                    disabled: item.key === 'notifications' && notificationState === 'unsupported',
+                  }}
+                  disabled={item.key === 'notifications' && notificationState === 'unsupported'}
                   onPress={'onPress' in item ? item.onPress : undefined}
                   style={({ pressed }) => [styles.settingRow, pressed && styles.pressed]}
                 >
@@ -368,6 +372,8 @@ export default function MeScreen() {
                       trackColor={{ false: colors.lineStrong, true: colors.info }}
                       thumbColor={colors.surface}
                     />
+                  ) : item.key === 'notifications' && notificationState === 'unsupported' ? (
+                    <Feather name="slash" size={15} color={colors.textMuted} />
                   ) : (
                     <Feather name="chevron-right" size={17} color={colors.textMuted} />
                   )}
@@ -386,7 +392,7 @@ export default function MeScreen() {
           </View>
 
           <Text style={styles.version}>
-            成剧 VeyaFrame · Native Preview {Constants.expoConfig?.version ?? 'dev'}
+            VeyaTV · App Preview {Constants.expoConfig?.version ?? 'dev'}
           </Text>
         </ScrollView>
       </ScreenFade>

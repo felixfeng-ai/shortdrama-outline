@@ -178,12 +178,13 @@ export default function RepairQueueScreen() {
                   <View style={styles.actions}>
                     <Pressable
                       accessibilityRole="button"
+                      accessibilityLabel="标记批注为已处理"
                       onPress={() => void resolve(comment)}
                       style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
                     >
                       <Feather name="check" size={14} color={colors.textSecondary} />
                       <Text style={styles.secondaryText}>
-                        {busyId === comment.id ? '保存中…' : '已处理'}
+                        {busyId === comment.id ? '保存中…' : '标记已处理'}
                       </Text>
                     </Pressable>
                     <Pressable

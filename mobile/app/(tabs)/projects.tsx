@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -19,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SceneFrame } from '@/components/scene-frame';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
   BodyText,
   Divider,
@@ -60,6 +60,7 @@ export default function ProjectsScreen() {
   >(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameTitle, setRenameTitle] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [sharing, setSharing] = useState(false);
@@ -174,18 +175,8 @@ export default function ProjectsScreen() {
 
   function confirmDelete() {
     if (!current || busyAction) return;
-    Alert.alert(
-      '删除项目',
-      `「${current.title}」的快照、分镜和生成资产都会被删除，无法恢复。`,
-      [
-        { text: '取消', style: 'cancel' },
-        {
-          text: '确认删除',
-          style: 'destructive',
-          onPress: () => void submitDelete(),
-        },
-      ],
-    );
+    setActionError('');
+    setDeleteOpen(true);
   }
 
   async function submitDelete() {
@@ -195,6 +186,7 @@ export default function ProjectsScreen() {
     setActionError('');
     try {
       await deleteProject(current.id);
+      setDeleteOpen(false);
       setNotice(`已删除「${title}」`);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : '项目删除失败');
@@ -528,6 +520,25 @@ export default function ProjectsScreen() {
           </Panel>
         </KeyboardAvoidingView>
       </Modal>
+
+      <ConfirmDialog
+        visible={deleteOpen}
+        kicker="DELETE PROJECT"
+        title="删除项目"
+        message={
+          current
+            ? `「${current.title}」的快照、分镜和生成资产都会被删除，无法恢复。`
+            : '项目快照、分镜和生成资产都会被删除，无法恢复。'
+        }
+        cancelLabel="取消"
+        confirmLabel={busyAction === 'delete' ? '正在删除…' : '确认删除'}
+        busy={busyAction === 'delete'}
+        destructive
+        onCancel={() => {
+          if (busyAction !== 'delete') setDeleteOpen(false);
+        }}
+        onConfirm={() => void submitDelete()}
+      />
     </SafeAreaView>
   );
 }

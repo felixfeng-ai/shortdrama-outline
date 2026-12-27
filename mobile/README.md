@@ -1,4 +1,4 @@
-# 成剧 VeyaFrame Native
+# VeyaTV Native
 
 Expo + React Native + TypeScript 原生 App。现有仓库根目录的 Next.js 项目不参与手机客户端运行。
 

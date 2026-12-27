@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
+  BrandMark,
   BodyText,
   Kicker,
   Panel,
@@ -39,9 +40,7 @@ export function AgentTurn({
   return (
     <View style={styles.wrap}>
       <View style={styles.identityRow}>
-        <View style={styles.agentMark}>
-          <Text style={styles.agentMarkText}>V</Text>
-        </View>
+        <BrandMark size={30} />
         <View style={styles.identityCopy}>
           <Text style={styles.agentName}>Veya Agent</Text>
           <Text numberOfLines={1} style={styles.agentContext}>
@@ -278,19 +277,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  agentMark: {
-    width: 30,
-    height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 8,
-    backgroundColor: colors.text,
-  },
-  agentMarkText: {
-    color: colors.actionInk,
-    fontSize: type.label,
-    fontWeight: '600',
   },
   identityCopy: {
     flex: 1,

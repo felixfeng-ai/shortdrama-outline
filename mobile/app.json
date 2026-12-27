@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "成剧",
+    "name": "VeyaTV",
     "slug": "veyaframe",
     "version": "1.0.0",
     "description": "面向短剧与漫剧创作者的 AI 创作、分镜与审片 Agent。",
@@ -19,8 +19,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "work.chenju.veyaframe",
       "infoPlist": {
-        "NSSpeechRecognitionUsageDescription": "成剧需要使用语音识别，以便转写你的创作指令。",
-        "NSMicrophoneUsageDescription": "成剧需要使用麦克风，以便把语音转成创作指令。"
+        "NSSpeechRecognitionUsageDescription": "VeyaTV 需要使用语音识别，以便转写你的创作指令。",
+        "NSMicrophoneUsageDescription": "VeyaTV 需要使用麦克风，以便把语音转成创作指令。"
       }
     },
     "android": {
@@ -47,6 +47,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120,
           "resizeMode": "contain",
           "backgroundColor": "#FCFBF8"
         }
@@ -58,15 +59,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "成剧需要访问相册，以便添加创作参考图。",
-          "cameraPermission": "成剧需要使用相机，以便拍摄创作参考图。"
+          "photosPermission": "VeyaTV 需要访问相册，以便添加创作参考图。",
+          "cameraPermission": "VeyaTV 需要使用相机，以便拍摄创作参考图。"
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "成剧需要使用麦克风，以便把语音转成创作指令。",
-          "speechRecognitionPermission": "成剧需要使用语音识别，以便转写你的创作指令。"
+          "microphonePermission": "VeyaTV 需要使用麦克风，以便把语音转成创作指令。",
+          "speechRecognitionPermission": "VeyaTV 需要使用语音识别，以便转写你的创作指令。"
         }
       ],
       "expo-video"

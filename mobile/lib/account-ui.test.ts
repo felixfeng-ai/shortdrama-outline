@@ -17,5 +17,6 @@ test('项目页接入重命名和删除确认', () => {
   const projects = fs.readFileSync('app/(tabs)/projects.tsx', 'utf8');
   assert.ok(projects.includes('renameProject'), '项目页没有重命名入口');
   assert.ok(projects.includes('deleteProject'), '项目页没有删除入口');
-  assert.ok(projects.includes('Alert.alert'), '删除项目没有二次确认');
+  assert.ok(projects.includes('ConfirmDialog'), '删除项目没有跨端可用的二次确认');
+  assert.ok(!projects.includes('Alert.alert'), 'Expo Web 下 Alert.alert 不会弹出确认框');
 });

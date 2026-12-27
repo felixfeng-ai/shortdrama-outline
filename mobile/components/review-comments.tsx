@@ -252,10 +252,11 @@ export function ReviewComments({
               {comment.status === 'open' ? (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel="标记批注为已处理"
                   disabled={Boolean(busy)}
                   onPress={() => void resolve(comment)}
                 >
-                  <Text style={styles.resolve}>已处理</Text>
+                  <Text style={styles.resolve}>标记已处理</Text>
                 </Pressable>
               ) : null}
             </View>

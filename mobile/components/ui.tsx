@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import {
   AccessibilityInfo,
   Animated,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -21,9 +22,12 @@ type FeatherName = keyof typeof Feather.glyphMap;
 
 export function BrandMark({ size = 34 }: { size?: number }) {
   return (
-    <View style={[styles.brandMark, { width: size, height: size, borderRadius: radii.md }]}>
-      <Text style={[styles.brandMarkText, { fontSize: size * 0.42 }]}>V</Text>
-    </View>
+    <Image
+      accessibilityIgnoresInvertColors
+      resizeMode="contain"
+      source={require('../assets/images/brand-mark.png')}
+      style={{ width: size, height: size }}
+    />
   );
 }
 
@@ -31,10 +35,9 @@ export function BrandLockup() {
   return (
     <View style={styles.brandLockup}>
       <BrandMark />
-      <View>
-        <Text style={styles.brandName}>成剧</Text>
-        <Text style={styles.brandSub}>VEYAFRAME</Text>
-      </View>
+      <Text style={styles.brandName}>
+        Veya<Text style={styles.brandTv}>TV</Text>
+      </Text>
     </View>
   );
 }
@@ -316,15 +319,6 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 const styles = StyleSheet.create({
-  brandMark: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.action,
-  },
-  brandMarkText: {
-    color: colors.actionInk,
-    fontWeight: '700',
-  },
   brandLockup: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -332,14 +326,12 @@ const styles = StyleSheet.create({
   },
   brandName: {
     color: colors.text,
-    fontSize: type.body,
+    fontSize: 17,
     fontWeight: '600',
   },
-  brandSub: {
-    marginTop: 1,
-    color: colors.textMuted,
-    fontFamily: fonts.mono,
-    fontSize: type.micro,
+  brandTv: {
+    fontSize: 14,
+    fontWeight: '400',
   },
   screenHeader: {
     flexDirection: 'row',

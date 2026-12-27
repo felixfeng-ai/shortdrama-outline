@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
   BodyText,
   IconButton,
@@ -24,6 +25,7 @@ export default function AccountDataScreen() {
   const { status, authorizedFetch, getAccessHeaders, logout } = useAuth();
   const [busy, setBusy] = useState<'export' | 'delete' | ''>('');
   const [message, setMessage] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   async function exportData() {
     if (status !== 'authenticated' || busy) return;
@@ -37,7 +39,7 @@ export default function AccountDataScreen() {
         const href = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = href;
-        link.download = `chengju-account-${new Date().toISOString().slice(0, 10)}.json`;
+        link.download = `veyatv-account-${new Date().toISOString().slice(0, 10)}.json`;
         link.click();
         URL.revokeObjectURL(href);
         setMessage('账号数据已导出。');
@@ -45,7 +47,7 @@ export default function AccountDataScreen() {
         const headers = await getAccessHeaders();
         await downloadAuthenticatedFile({
           url: `${workspaceApiBaseUrl}/api/account/export`,
-          fileName: `chengju-account-${new Date().toISOString().slice(0, 10)}.json`,
+          fileName: `veyatv-account-${new Date().toISOString().slice(0, 10)}.json`,
           mime: 'application/json',
           fetchImpl: authorizedFetch,
           headers,
@@ -61,18 +63,8 @@ export default function AccountDataScreen() {
 
   function confirmDelete() {
     if (status !== 'authenticated' || busy) return;
-    Alert.alert(
-      '注销账号',
-      '项目、生成图片、设备会话和账号数据都会被删除，且无法恢复。',
-      [
-        { text: '取消', style: 'cancel' },
-        {
-          text: '确认注销',
-          style: 'destructive',
-          onPress: () => void performDelete(),
-        },
-      ],
-    );
+    setMessage('');
+    setDeleteOpen(true);
   }
 
   async function performDelete() {
@@ -81,6 +73,7 @@ export default function AccountDataScreen() {
     try {
       await deleteAccount(workspaceApiBaseUrl, authorizedFetch);
       await logout().catch(() => {});
+      setDeleteOpen(false);
       router.replace('/me');
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : '账号注销失败');
@@ -134,6 +127,21 @@ export default function AccountDataScreen() {
           ) : null}
         </ScrollView>
       </ScreenFade>
+
+      <ConfirmDialog
+        visible={deleteOpen}
+        kicker="DELETE ACCOUNT"
+        title="注销账号"
+        message="项目、生成图片、设备会话和账号数据都会被删除，且无法恢复。"
+        cancelLabel="取消"
+        confirmLabel={busy === 'delete' ? '正在注销…' : '确认注销'}
+        busy={busy === 'delete'}
+        destructive
+        onCancel={() => {
+          if (busy !== 'delete') setDeleteOpen(false);
+        }}
+        onConfirm={() => void performDelete()}
+      />
     </SafeAreaView>
   );
 }
