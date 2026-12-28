@@ -25,8 +25,11 @@ if (eas.build?.preview?.android?.image !== 'latest' || eas.build?.preview?.ios?.
 if (eas.build?.production?.android?.image !== 'latest' || eas.build?.production?.ios?.image !== 'latest') {
   errors.push('production profile 必须配置 GitHub 构建镜像 latest')
 }
-if (eas.build?.preview?.env?.EXPO_PUBLIC_API_URL !== 'https://chenju.work') {
-  errors.push('preview profile 必须连接 https://chenju.work')
+if (eas.build?.preview?.env?.EXPO_PUBLIC_API_URL !== 'https://veyatv.com') {
+  errors.push('preview profile 必须连接 https://veyatv.com')
+}
+if (eas.build?.production?.env?.EXPO_PUBLIC_API_URL !== 'https://veyatv.com') {
+  errors.push('production profile 必须连接 https://veyatv.com')
 }
 if (!fs.existsSync(path.join(root, '.env.production'))) errors.push('缺少 .env.production')
 if (!fs.existsSync(path.join(root, '..', 'docs', 'APP-STORE-SUBMISSION.md'))) {
@@ -48,6 +51,8 @@ if (/127\.0\.0\.1|localhost/.test(productionEnv)) {
 const productionApi = productionEnv.match(/^EXPO_PUBLIC_API_URL\s*=\s*(\S+)/m)?.[1] ?? ''
 if (!productionApi.startsWith('https://')) {
   errors.push('.env.production 必须配置 HTTPS API')
+} else if (productionApi !== 'https://veyatv.com') {
+  errors.push('.env.production 必须指向 https://veyatv.com')
 }
 if (!app.extra?.eas?.projectId) {
   warnings.push('尚未配置 EAS Project ID：首次构建前必须由 eas init 生成，不要手填假 ID')

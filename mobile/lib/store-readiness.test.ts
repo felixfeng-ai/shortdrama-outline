@@ -21,7 +21,7 @@ test('Android 内测配置产出可安装 APK 并连接线上 API', () => {
   assert.equal(preview?.android?.buildType, 'apk');
   assert.equal(preview?.android?.image, 'latest');
   assert.equal(preview?.ios?.image, 'latest');
-  assert.equal(preview?.env?.EXPO_PUBLIC_API_URL, 'https://chenju.work');
+  assert.equal(preview?.env?.EXPO_PUBLIC_API_URL, 'https://veyatv.com');
 });
 
 test('正式构建和提交 profile 保持可辨识', () => {
@@ -29,6 +29,18 @@ test('正式构建和提交 profile 保持可辨识', () => {
   assert.notEqual(eas.build?.production?.distribution, 'internal');
   assert.equal(eas.build?.production?.android?.image, 'latest');
   assert.equal(eas.build?.production?.ios?.image, 'latest');
+  assert.equal(eas.build?.production?.env?.EXPO_PUBLIC_API_URL, 'https://veyatv.com');
+});
+
+test('生产 Web 导出固定使用线上 API，不受本机 .env.local 影响', () => {
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')) as {
+    scripts?: Record<string, string>;
+  };
+  const script = fs.readFileSync('scripts/export-web.mjs', 'utf8');
+  assert.equal(pkg.scripts?.['export:web'], 'node scripts/export-web.mjs');
+  assert.match(script, /https:\/\/veyatv\.com/);
+  assert.match(script, /EXPO_PUBLIC_API_URL:\s*apiUrl/);
+  assert.match(script, /NODE_ENV:\s*'production'/);
 });
 
 test('内测操作文档覆盖 APK、iOS 内测和 TestFlight', () => {

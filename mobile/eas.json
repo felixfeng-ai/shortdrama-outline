@@ -16,7 +16,7 @@
         "image": "latest"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://chenju.work",
+        "EXPO_PUBLIC_API_URL": "https://veyatv.com",
         "EXPO_PUBLIC_INTERNAL_DIAGNOSTICS": "1"
       }
     },
@@ -29,6 +29,9 @@
       },
       "ios": {
         "image": "latest"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://veyatv.com"
       }
     }
   },
