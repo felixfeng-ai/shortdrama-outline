@@ -71,9 +71,27 @@ test("MRR3 稳定下载地址公开 302 到最新 APK，不要求登录", async 
     const payload = await apiResponse.json()
     assert.equal(payload.data.release.version, "2.1.0")
     assert.equal(payload.data.stableUrl, "https://veyatv.com/app/download/android")
+    assert.equal(payload.data.qrImage, "/app-download-qr.png?v=2")
   } finally {
     if (previous === undefined) delete process.env.CHENGJU_APP_RELEASE_FILE
     else process.env.CHENGJU_APP_RELEASE_FILE = previous
+  }
+})
+
+test("MRR6 反向代理后仍返回公开 HTTPS 地址，不泄露内部端口", async () => {
+  const previousSite = process.env.CHENGJU_SITE_URL
+  process.env.CHENGJU_SITE_URL = "https://veyatv.com"
+  try {
+    const response = await getReleaseApi(
+      new Request("http://127.0.0.1:3001/api/mobile/release"),
+    )
+    const payload = await response.json()
+    assert.equal(payload.data.stableUrl, "https://veyatv.com/app/download/android")
+    assert.equal(payload.data.pageUrl, "https://veyatv.com/app")
+    assert.doesNotMatch(payload.data.stableUrl, /localhost|127\.0\.0\.1/)
+  } finally {
+    if (previousSite === undefined) delete process.env.CHENGJU_SITE_URL
+    else process.env.CHENGJU_SITE_URL = previousSite
   }
 })
 
