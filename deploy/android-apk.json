@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "build": "1",
+  "releasedAt": "2026-12-28",
+  "url": "https://expo.dev/artifacts/eas/Z5ngvC79gm9SdBHAP47VumEste03YuaY9yblmNM1iPk.apk",
+  "sha256": "36245bf2c504b597c95de10853416e056df457eae6b181511896a411d137fe47",
+  "notes": [
+    "统一 VeyaTV 品牌与图标",
+    "修复移动端 Expo Web 交互与语音入口",
+    "生产 API 统一到 veyatv.com"
+  ]
+}

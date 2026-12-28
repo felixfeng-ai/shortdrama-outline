@@ -91,6 +91,120 @@ CHENGJU_APP_VERSION="$(git rev-parse --short HEAD)" \
 CHENGJU_BACKUP_KEEP="${CHENGJU_BACKUP_KEEP:-7}" \
 node scripts/backup-data.mjs
 
+# App 下载二维码只指向稳定路由；真实 APK 由生产服务器自行托管。
+# 部署脚本校验 ZIP、AndroidManifest、dex 与 SHA-256 后原子替换，
+# 失败时保留当前线上版本并中止部署，避免二维码再次指向失效的 EAS 临时产物。
+sync_android_apk() {
+    [ -f deploy/android-apk.json ] || return 0
+    local meta=()
+    mapfile -t meta < <(node -e "
+      const fs = require('fs')
+      const m = JSON.parse(fs.readFileSync('deploy/android-apk.json', 'utf8'))
+      console.log(m.url || '')
+      console.log(m.version || '')
+      console.log(m.releasedAt || '')
+      console.log(m.sha256 || '')
+      console.log(Array.isArray(m.notes) ? m.notes.join('|') : '')
+    ")
+    local url="${meta[0]:-}" version="${meta[1]:-}" released="${meta[2]:-}"
+    local sha="${meta[3]:-}" notes="${meta[4]:-}"
+    if [ -z "$url" ] || [ -z "$version" ] || [ -z "$released" ] || [ -z "$sha" ]; then
+        echo "❌ deploy/android-apk.json 缺少必要字段，中止部署"
+        exit 1
+    fi
+    if [[ ! "$url" =~ ^https:// ]]; then
+        echo "❌ APK 下载地址必须使用 HTTPS，中止部署"
+        exit 1
+    fi
+    if [[ ! "$sha" =~ ^[0-9a-f]{64}$ ]]; then
+        echo "❌ APK SHA-256 格式不正确，中止部署"
+        exit 1
+    fi
+
+    local apk_dir="$CHENGJU_DATA_DIR/app-releases"
+    local apk_file="$apk_dir/veyatv-android.apk"
+    local state_file="$apk_dir/veyatv-android.json"
+    mkdir -p "$apk_dir"
+    local installed_sha=""
+    if [ -f "$state_file" ]; then
+        installed_sha="$(node -e "
+          try {
+            const fs = require('fs')
+            console.log(JSON.parse(fs.readFileSync(process.argv[1], 'utf8')).sha256 || '')
+          } catch {}
+        " "$state_file")"
+    fi
+
+    if [ -f "$apk_file" ] && [ "$installed_sha" = "$sha" ]; then
+        echo "✅ 已存在目标 Android APK，跳过下载"
+    else
+        local tmp="$apk_file.download.$$"
+        echo "正在下载 Android APK v$version"
+        rm -f "$tmp"
+        if ! curl -fL --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 600 \
+            -o "$tmp" "$url"; then
+            rm -f "$tmp"
+            echo "❌ APK 下载失败，保留当前线上版本"
+            exit 1
+        fi
+        local size
+        size="$(stat -c%s "$tmp" 2>/dev/null || echo 0)"
+        if [ "$size" -lt 1048576 ]; then
+            rm -f "$tmp"
+            echo "❌ APK 文件过小（$size bytes），疑似错误页或空文件"
+            exit 1
+        fi
+        if command -v unzip >/dev/null 2>&1; then
+            unzip -tq "$tmp" >/dev/null || {
+                rm -f "$tmp"
+                echo "❌ APK ZIP 校验失败"
+                exit 1
+            }
+            local entries
+            entries="$(unzip -l "$tmp")"
+            grep -q 'AndroidManifest.xml' <<<"$entries" || {
+                rm -f "$tmp"
+                echo "❌ APK 缺少 AndroidManifest.xml"
+                exit 1
+            }
+            grep -Eq 'classes.*\.dex' <<<"$entries" || {
+                rm -f "$tmp"
+                echo "❌ APK 缺少 classes.dex"
+                exit 1
+            }
+        else
+            echo "⚠️ 服务器缺少 unzip，跳过 APK 结构校验"
+        fi
+        local actual_sha
+        actual_sha="$(sha256sum "$tmp" | awk '{print $1}')"
+        if [ "$actual_sha" != "$sha" ]; then
+            rm -f "$tmp"
+            echo "❌ APK SHA-256 不匹配（期望 $sha，实际 $actual_sha）"
+            exit 1
+        fi
+        chmod 644 "$tmp"
+        mv -f "$tmp" "$apk_file"
+        node -e "
+          const fs = require('fs')
+          const [file, version, sha, releasedAt] = process.argv.slice(1)
+          fs.writeFileSync(file, JSON.stringify({
+            version,
+            sha256: sha,
+            releasedAt,
+            file: 'veyatv-android.apk',
+          }, null, 2) + '\n')
+        " "$state_file" "$version" "$sha" "$released"
+        echo "✅ Android APK 已托管：$apk_file ($size bytes)"
+    fi
+
+    node scripts/publish-mobile-release.mjs \
+        --version "$version" \
+        --released-at "$released" \
+        --android-url "https://veyatv.com/app/download/android" \
+        --notes "$notes"
+}
+sync_android_apk
+
 echo "=== 3/6 域名与证书 ==="
 if [ "${CHENGJU_DOMAIN_MIGRATION_ENABLED:-0}" = "1" ] \
     && [ ! -f /etc/letsencrypt/live/veyatv.com/fullchain.pem ]; then

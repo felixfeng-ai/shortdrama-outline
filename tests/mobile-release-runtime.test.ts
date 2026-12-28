@@ -95,6 +95,49 @@ test("MRR6 反向代理后仍返回公开 HTTPS 地址，不泄露内部端口",
   }
 })
 
+test("MRR7 服务器托管 APK 时直接返回安装包，不再跳转", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "veyatv-apk-"))
+  const apk = path.join(dir, "veyatv-android.apk")
+  const payload = Buffer.from("PK\u0003\u0004veyatv-apk-proof")
+  fs.writeFileSync(apk, payload)
+  const previousApk = process.env.CHENGJU_APP_APK_FILE
+  process.env.CHENGJU_APP_APK_FILE = apk
+  try {
+    const response = await downloadAndroid(
+      new Request("https://veyatv.com/app/download/android"),
+    )
+    assert.equal(response.status, 200)
+    assert.equal(
+      response.headers.get("content-type"),
+      "application/vnd.android.package-archive",
+    )
+    assert.equal(
+      response.headers.get("content-disposition"),
+      'attachment; filename="VeyaTV-1.0.0.apk"',
+    )
+    assert.equal(response.headers.get("content-length"), String(payload.length))
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), payload)
+  } finally {
+    if (previousApk === undefined) delete process.env.CHENGJU_APP_APK_FILE
+    else process.env.CHENGJU_APP_APK_FILE = previousApk
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("MRR8 部署脚本托管 APK 并校验 ZIP 与 SHA-256", () => {
+  const deploy = fs.readFileSync("deploy/cicd-deploy.sh", "utf8")
+  const manifest = JSON.parse(fs.readFileSync("deploy/android-apk.json", "utf8"))
+  assert.match(deploy, /sync_android_apk/)
+  assert.match(deploy, /deploy\/android-apk\.json/)
+  assert.match(deploy, /AndroidManifest\.xml/)
+  assert.match(deploy, /classes.*\\\.dex/)
+  assert.match(deploy, /sha256sum/)
+  assert.match(deploy, /--android-url "https:\/\/veyatv\.com\/app\/download\/android"/)
+  assert.match(manifest.url, /^https:\/\//)
+  assert.match(manifest.sha256, /^[0-9a-f]{64}$/)
+  assert.equal(manifest.file, undefined)
+})
+
 test("MRR4 提供原子发布脚本，失败时不覆盖上一版清单", () => {
   const source = fs.readFileSync("scripts/publish-mobile-release.mjs", "utf8")
   assert.match(source, /renameSync/)

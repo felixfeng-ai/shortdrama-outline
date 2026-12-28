@@ -1141,9 +1141,16 @@ Nginx 反代配置见 `deploy/nginx-veyatv.com.conf`。
 ### App 发版不重新部署 Web
 
 二维码永久指向 `https://veyatv.com/app/download/android`。该地址每次请求读取运行时
-`app-release.json`，并直接 `302` 到最新 APK；不需要登录，也不需要更换二维码。
+`app-release.json`；服务器已有托管 APK 时直接流式返回安装包
+（`application/vnd.android.package-archive`），不再跳转到会过期的 EAS 临时链接。
+不需要登录，也不需要更换二维码。
 
-App 构建完成后，只需把 APK 上传到稳定对象存储，然后执行：
+推荐发版流程：App 构建完成后，把 EAS 产物地址、版本号与 SHA-256 写入
+`deploy/android-apk.json`，提交并推送 `main`。部署脚本会下载 APK、校验 ZIP、
+`AndroidManifest.xml`、`classes.dex` 和 SHA-256，再原子替换生产数据目录里的
+`app-releases/veyatv-android.apk` 并更新运行时清单；校验失败会保留当前线上版本并中止部署。
+
+如需改用外部稳定 CDN，也可手工执行：
 
 ```bash
 npm run app:release -- \
@@ -1153,7 +1160,7 @@ npm run app:release -- \
   --notes "新的移动工作台|视频审片修复"
 ```
 
-脚本会原子写入 `CHENGJU_DATA_DIR/app-release.json`。Web 状态、二维码和静态资源都不会变化；
+脚本会原子写入 `CHENGJU_DATA_DIR/app-release.json`。二维码和静态地址保持不变；
 下一次扫码直接下载新 APK。
 
 ---
