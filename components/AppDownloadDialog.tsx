@@ -82,7 +82,7 @@ export default function AppDownloadDialog({ open, onClose }: Props) {
             <span>扫码安装</span>
             <div className="wfx-app-download-qr">
               <img
-                src="/app-download-qr.png"
+                src="/app-download-qr.png?v=2"
                 alt="VeyaTV 手机 App 下载二维码"
                 width="411"
                 height="411"

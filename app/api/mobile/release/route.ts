@@ -13,7 +13,7 @@ export async function GET(req: Request) {
       release,
       stableUrl: new URL("/app/download/android", req.url).toString(),
       pageUrl: new URL("/app", req.url).toString(),
-      qrImage: "/app-download-qr.png",
+      qrImage: "/app-download-qr.png?v=2",
     }), {
       headers: { "cache-control": "no-store" },
     })
